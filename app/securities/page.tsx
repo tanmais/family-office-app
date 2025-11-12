@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,13 +17,15 @@ import {
 } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { apiQuery, buildParams } from '@/lib/api';
-import { Security, FundManager } from '@/types';
+import { Security, FundManager, SecurityDataDetailType } from '@/types';
 import { toast } from 'sonner';
-import { Pencil, Trash2, Plus } from 'lucide-react';
+import { Pencil, Trash2, Plus, ExternalLink } from 'lucide-react';
 
 export default function SecuritiesPage() {
+  const router = useRouter();
   const [securities, setSecurities] = useState<Security[]>([]);
   const [fundManagers, setFundManagers] = useState<FundManager[]>([]);
+  const [detailTypes, setDetailTypes] = useState<SecurityDataDetailType[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingSecurity, setEditingSecurity] = useState<Security | null>(null);
@@ -34,6 +37,7 @@ export default function SecuritiesPage() {
     asset_class: '',
     currency: 'USD',
     inception_date: '',
+    security_data_detail_type_id: '',
   });
 
   useEffect(() => {
@@ -43,16 +47,22 @@ export default function SecuritiesPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [securitiesResult, managersResult] = await Promise.all([
+      const [securitiesResult, managersResult, detailTypesResult] = await Promise.all([
         apiQuery<Security>(`
-          SELECT s.*, fm.name as fund_manager_name
+          SELECT s.*,
+                 fm.name as fund_manager_name,
+                 sdt.name as detail_type_name
           FROM collation_storage.securities s
           LEFT JOIN collation_storage.fund_managers fm ON s.fund_manager_id = fm.id
+          LEFT JOIN collation_storage.security_data_detail_types sdt ON s.security_data_detail_type_id = sdt.id
           WHERE s.is_active = true
           ORDER BY s.name
         `),
         apiQuery<FundManager>(
           'SELECT id, name FROM collation_storage.fund_managers WHERE is_active = true ORDER BY name'
+        ),
+        apiQuery<SecurityDataDetailType>(
+          'SELECT id, name FROM collation_storage.security_data_detail_types WHERE is_active = true ORDER BY name'
         ),
       ]);
 
@@ -61,6 +71,9 @@ export default function SecuritiesPage() {
       }
       if (managersResult.success && managersResult.data) {
         setFundManagers(managersResult.data.rows);
+      }
+      if (detailTypesResult.success && detailTypesResult.data) {
+        setDetailTypes(detailTypesResult.data.rows);
       }
     } catch (error) {
       toast.error('Failed to load data');
@@ -77,8 +90,9 @@ export default function SecuritiesPage() {
         const query = `
           UPDATE collation_storage.securities
           SET name = $1, ticker = $2, fund_manager_id = $3, strategy = $4,
-              asset_class = $5, currency = $6, inception_date = $7, updated_at = CURRENT_TIMESTAMP
-          WHERE id = $8
+              asset_class = $5, currency = $6, inception_date = $7,
+              security_data_detail_type_id = $8, updated_at = CURRENT_TIMESTAMP
+          WHERE id = $9
         `;
         const params = buildParams(
           [
@@ -89,9 +103,10 @@ export default function SecuritiesPage() {
             formData.asset_class,
             formData.currency,
             formData.inception_date || null,
+            formData.security_data_detail_type_id ? parseInt(formData.security_data_detail_type_id) : null,
             editingSecurity.id,
           ],
-          ['string', 'string', 'integer', 'string', 'string', 'string', 'date', 'integer']
+          ['string', 'string', 'integer', 'string', 'string', 'string', 'date', 'integer', 'integer']
         );
         const result = await apiQuery(query, params);
 
@@ -105,8 +120,8 @@ export default function SecuritiesPage() {
       } else {
         const query = `
           INSERT INTO collation_storage.securities
-          (name, ticker, fund_manager_id, strategy, asset_class, currency, inception_date)
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          (name, ticker, fund_manager_id, strategy, asset_class, currency, inception_date, security_data_detail_type_id)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         `;
         const params = buildParams(
           [
@@ -117,8 +132,9 @@ export default function SecuritiesPage() {
             formData.asset_class,
             formData.currency,
             formData.inception_date || null,
+            formData.security_data_detail_type_id ? parseInt(formData.security_data_detail_type_id) : null,
           ],
-          ['string', 'string', 'integer', 'string', 'string', 'string', 'date']
+          ['string', 'string', 'integer', 'string', 'string', 'string', 'date', 'integer']
         );
         const result = await apiQuery(query, params);
 
@@ -166,6 +182,7 @@ export default function SecuritiesPage() {
       inception_date: security.inception_date
         ? new Date(security.inception_date).toISOString().split('T')[0]
         : '',
+      security_data_detail_type_id: security.security_data_detail_type_id?.toString() || '',
     });
     setDialogOpen(true);
   };
@@ -180,6 +197,7 @@ export default function SecuritiesPage() {
       asset_class: '',
       currency: 'USD',
       inception_date: '',
+      security_data_detail_type_id: '',
     });
     setDialogOpen(true);
   };
@@ -195,6 +213,7 @@ export default function SecuritiesPage() {
       asset_class: '',
       currency: 'USD',
       inception_date: '',
+      security_data_detail_type_id: '',
     });
   };
 
@@ -226,6 +245,7 @@ export default function SecuritiesPage() {
                       <th className="text-left p-2">Name</th>
                       <th className="text-left p-2">Ticker</th>
                       <th className="text-left p-2">Fund Manager</th>
+                      <th className="text-left p-2">Detail Type</th>
                       <th className="text-left p-2">Asset Class</th>
                       <th className="text-left p-2">Currency</th>
                       <th className="text-right p-2">Actions</th>
@@ -237,10 +257,19 @@ export default function SecuritiesPage() {
                         <td className="p-2 font-medium">{security.name}</td>
                         <td className="p-2">{security.ticker || '-'}</td>
                         <td className="p-2">{security.fund_manager_name || '-'}</td>
+                        <td className="p-2">{security.detail_type_name || '-'}</td>
                         <td className="p-2">{security.asset_class || '-'}</td>
                         <td className="p-2">{security.currency}</td>
                         <td className="p-2 text-right">
                           <div className="flex justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => router.push(`/securities/${security.id}`)}
+                              title="View Details"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </Button>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -319,6 +348,24 @@ export default function SecuritiesPage() {
                   {fundManagers.map((manager) => (
                     <option key={manager.id} value={manager.id}>
                       {manager.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="security_data_detail_type_id">Detail Type</Label>
+                <Select
+                  id="security_data_detail_type_id"
+                  value={formData.security_data_detail_type_id}
+                  onChange={(e) =>
+                    setFormData({ ...formData, security_data_detail_type_id: e.target.value })
+                  }
+                >
+                  <option value="">Select a detail type...</option>
+                  {detailTypes.map((detailType) => (
+                    <option key={detailType.id} value={detailType.id}>
+                      {detailType.name}
                     </option>
                   ))}
                 </Select>

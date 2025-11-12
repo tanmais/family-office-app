@@ -17,6 +17,7 @@ import {
   LogOut,
   Menu,
   X,
+  Layers,
 } from 'lucide-react';
 import { apiLogout } from '@/lib/api';
 import { toast } from 'sonner';
@@ -27,6 +28,7 @@ const navigation = [
   { name: 'Portfolios', href: '/portfolios', icon: Briefcase },
   { name: 'Fund Managers', href: '/fund-managers', icon: Users },
   { name: 'Securities', href: '/securities', icon: TrendingUp },
+  { name: 'Security Detail Types', href: '/security-detail-types', icon: Layers },
   { name: 'Transaction Types', href: '/transaction-types', icon: FileText },
   { name: 'Transactions', href: '/transactions', icon: DollarSign },
   { name: 'Prices', href: '/security-prices', icon: BarChart3 },
@@ -38,15 +40,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const userData = localStorage.getItem('user');
-    if (!userData) {
-      router.push('/login');
-    } else {
-      setUser(JSON.parse(userData));
-    }
-  }, [router]);
+    // Check authentication on mount
+    const checkAuth = () => {
+      try {
+        const userData = localStorage.getItem('user');
+        if (!userData) {
+          router.push('/login');
+        } else {
+          setUser(JSON.parse(userData));
+        }
+      } catch (error) {
+        console.error('Error reading user data:', error);
+        router.push('/login');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -59,6 +75,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       toast.error('Logout failed');
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return null;

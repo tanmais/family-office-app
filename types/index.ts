@@ -45,9 +45,55 @@ export interface Security {
   asset_class?: string;
   currency: string;
   inception_date?: Date;
+  security_data_detail_type_id?: number;
+  detail_type_name?: string;
   is_active: boolean;
   created_at: Date;
   updated_at: Date;
+}
+
+export interface SecurityDataDetailType {
+  id: number;
+  name: string;
+  description?: string;
+  field_schema: FieldSchema;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  created_by?: number;
+  updated_by?: number;
+}
+
+export interface FieldSchema {
+  sections: SchemaSection[];
+}
+
+export interface SchemaSection {
+  title: string;
+  fields: SchemaField[];
+}
+
+export interface SchemaField {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'date' | 'select';
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+}
+
+export interface SecurityDetailData {
+  id: number;
+  security_id: number;
+  field_key: string;
+  field_value: string;
+  data_date?: Date;
+  version: number;
+  is_current: boolean;
+  created_at: Date;
+  updated_at: Date;
+  created_by?: number;
+  updated_by?: number;
 }
 
 export interface TransactionType {

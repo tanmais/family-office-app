@@ -245,7 +245,7 @@ export default function SecurityPricesPage() {
                                 handleDelete(
                                   price.security_id,
                                   price.portfolio_id,
-                                  price.price_date
+                                  new Date(price.price_date).toISOString().split('T')[0]
                                 )
                               }
                             >

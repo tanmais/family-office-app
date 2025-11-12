@@ -98,3 +98,15 @@ export function DialogFooter({
     />
   );
 }
+
+export function DialogTrigger({
+  className,
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { children: React.ReactNode }) {
+  return (
+    <div className={className} {...props}>
+      {children}
+    </div>
+  );
+}
